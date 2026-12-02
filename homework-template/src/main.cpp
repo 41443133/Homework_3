@@ -8,7 +8,6 @@ struct Term{
 };
 
 template<class T> class Chain;
-
 template<class T>
 class ChainNode{
     friend class Chain<T>;
@@ -46,31 +45,37 @@ public:
     private:
         ChainNode<T>* current;
     };
-
+	
     typedef ChainIterator iterator;
-
+	
     Chain(){
-        head=new ChainNode<T>;
+        head=GetNode();
         head->link=head;
     }
     ~Chain(){
-        Clear();
-        delete head;
+        if(head!=0){
+            ChainNode<T>* second=head->link;
+            head->link=av;
+            av=second;
+            head=0;
+        }
     }
     void Clear(){
-        ChainNode<T>* n=head->link;
-        while(n!=head){
-            ChainNode<T>* temp=n;
-            n=n->link;
-            delete temp;
+        if(head->link!=head){
+            ChainNode<T>* last=head->link;
+            while(last->link!=head){
+                last=last->link;
+            }
+            last->link=av;
+            av=head->link;
+            head->link=head;
         }
-        head->link=head;
     }
     iterator Begin() const{return iterator(head->link);}
     iterator End() const{return iterator(head);}
     void InsertAfter(iterator pos, const T& e){
         ChainNode<T>* p=pos.GetNode();
-        ChainNode<T>* node=new ChainNode<T>;
+        ChainNode<T>* node=GetNode();
         node->data=e;
         node->link=p->link;
         p->link=node;
@@ -80,15 +85,31 @@ public:
         ChainNode<T>* temp=p->link;
         if(temp!=head){
             p->link=temp->link;
-            delete temp;
+            RetNode(temp);
         }
     }
 private:
     ChainNode<T>* head;
+    static ChainNode<T>* av;
+
+    static ChainNode<T>* GetNode(){
+        ChainNode<T>* x;
+        if(av!=0){
+            x=av;
+            av=av->link;
+        }else{
+            x=new ChainNode<T>;
+        }
+        return x;
+    }
+    static void RetNode(ChainNode<T>* x){
+        x->link=av;
+        av=x;
+    }
 };
 
-
-
+template<class T>
+ChainNode<T>* Chain<T>::av=0;
 
 
 
@@ -227,13 +248,13 @@ ostream& operator<<(ostream& os, const Polynomial& a){
     Chain<Term>::iterator xEnd=a.x.End();
     for(; xHere!=xEnd; ++xHere){
         if(!y&&xHere->coef>=0) os << "+";
-
+		
         if(xHere->exp==0){
             os << xHere->coef;
         }else{
             if(xHere->coef!=1&&xHere->coef!=-1) os << xHere->coef;
             else if(xHere->coef==-1) os << "-";
-
+			
             switch(xHere->exp){
                 case 1:
                     os << "x";
